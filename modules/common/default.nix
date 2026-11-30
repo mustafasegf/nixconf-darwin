@@ -194,15 +194,6 @@
         ];
       });
 
-      # ffmpeg-full deps whose test suites get SIGKILLed in the macOS nix
-      # sandbox (OOM-style kills under memory pressure); skip checks.
-      kvazaar = prev.kvazaar.overrideAttrs (_: {
-        doCheck = false;
-      });
-      chromaprint = prev.chromaprint.overrideAttrs (_: {
-        doCheck = false;
-      });
-
       # Go rejects the LTO bitcode in the rust RDP client's static lib on darwin; tsh doesn't need desktop access
       teleport =
         if prev.stdenv.hostPlatform.isDarwin then
@@ -210,21 +201,7 @@
         else
           prev.teleport;
 
-      # fate-seek-hls fails on darwin in ffmpeg 9.0.2; ffmpeg-full is already rebuilt there because of the overrides above.
-      ffmpeg-full =
-        if prev.stdenv.hostPlatform.isDarwin then
-          prev.ffmpeg-full.overrideAttrs (_: {
-            doCheck = false;
-          })
-        else
-          prev.ffmpeg-full;
-
       nushell = prev.nushell.overrideAttrs (_: {
-        doCheck = false;
-      });
-
-      # test017-syncreplication-refresh is flaky in this nixpkgs rev and blocks FHS apps.
-      openldap = prev.openldap.overrideAttrs (_: {
         doCheck = false;
       });
 

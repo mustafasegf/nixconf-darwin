@@ -286,7 +286,7 @@ in
       kdePackages.kamoso
       # mangohud - moved to HM for catppuccin theming
       radeontop
-      (nvtop.override { amd = true; })
+      nvtop
       aseprite
       tiled
       d2

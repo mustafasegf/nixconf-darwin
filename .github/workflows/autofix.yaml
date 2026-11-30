@@ -27,11 +27,8 @@
   jobs: {
     fix: {
       if: "github.event.workflow_run.conclusion == 'failure' && !startsWith(github.event.workflow_run.head_branch, 'autofix/')",
-      runs-on: [
-        "self-hosted",
-        "nix",
-      ],
-      timeout-minutes: 240,
+      runs-on: "ubuntu-latest",
+      timeout-minutes: 350,
       env: {
         GH_TOKEN: "${{ github.token }}",
       },
@@ -41,27 +38,29 @@
           fetch-depth: 0,
         },
       }, {
-        name: "Put tools on PATH",
-        id: "tools",
-        run: "\
-           echo \"$(nix build --no-link --print-out-paths .#nixosConfigurations.mustafa-pc.pkgs.gh)/bin\" >> \"$GITHUB_PATH\"\n\
-           echo \"$(nix build --no-link --print-out-paths .#nixosConfigurations.mustafa-pc.pkgs.jq)/bin\" >> \"$GITHUB_PATH\"\n\
-           echo \"bun=$(nix build --no-link --print-out-paths .#nixosConfigurations.mustafa-pc.pkgs.bun)/bin/bun\" >> \"$GITHUB_OUTPUT\"\n\
-           git config user.name \"github-actions[bot]\"\n\
-           git config user.email \"41898282+github-actions[bot]@users.noreply.github.com\"\n\
-          ",
+        uses: "jlumbroso/free-disk-space@v1.3.1",
+        with: {
+          tool-cache: true,
+        },
+      }, {
+        uses: "cachix/install-nix-action@v31",
+        with: {
+          extra_nix_config: "\
+             extra-substituters = https://ghostty.cachix.org https://devenv.cachix.org https://claude-code.cachix.org https://cache.mus.sh/mus\n\
+             extra-trusted-public-keys = ghostty.cachix.org-1:QB389yTa6gTyneehvqG58y0WnHjQOqgnA+wBnpWWxns= devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw= claude-code.cachix.org-1:YeXf2aNu7UTX8Vwrze0za1WEDS+4DuI2kVeWEE4fsRk= mus:wnXW/yQqlss0+qAD3D1cjHcLs0y/UroAoM58lw9vTpw=\n\
+             connect-timeout = 5\n\
+            ",
+        },
       }, {
         uses: "anthropics/claude-code-action@v1",
         env: {
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
-          BASH_DEFAULT_TIMEOUT_MS: "10800000",
-          BASH_MAX_TIMEOUT_MS: "10800000",
+          BASH_DEFAULT_TIMEOUT_MS: "18000000",
+          BASH_MAX_TIMEOUT_MS: "18000000",
         },
         with: {
           claude_code_oauth_token: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}",
           github_token: "${{ github.token }}",
-          path_to_bun_executable: "${{ steps.tools.outputs.bun }}",
-          path_to_claude_code_executable: "/run/current-system/sw/bin/claude",
           claude_args: "--allowedTools \"Bash,Read,Edit,Write,Glob,Grep,WebFetch,WebSearch\" --max-turns 300",
           prompt: "\
              The \"${{ github.event.workflow_run.name }}\" workflow failed in ${{ github.repository }}.\n\
@@ -72,11 +71,11 @@
              1. Read the failed job logs with `gh run view ${{ github.event.workflow_run.id }} --log-failed` (or `gh api repos/${{ github.repository }}/actions/jobs/<job id>/logs`).\n\
              2. If the failed workflow is update-flake, the broken state is the `flake-update` branch (master plus a new flake.lock), so base your work on `origin/flake-update`. Otherwise base it on `origin/master`.\n\
              3. Create a branch named `autofix/${{ github.event.workflow_run.id }}`, make the smallest fix for the root cause, and commit it.\n\
-             4. Verify before opening the PR:\n\
-            \   - Linux hosts: build them on this machine, e.g. `nix build --no-link .#nixosConfigurations.<host>.config.system.build.toplevel` for mustafa-pc, minipc and greencloud.\n\
-            \   - macOS hosts cannot be built here. Push the branch, then run `gh workflow run build.yaml --ref autofix/${{ github.event.workflow_run.id }}` and wait for the darwin job with `gh run watch`. Keep iterating until it passes.\n\
+             4. Verify before opening the PR. This runner is a small GitHub-hosted machine, so do not build full systems here; let CI do it:\n\
+            \   - Check that every host evaluates: `nix eval --raw .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath` for mustafa-pc, minipc and greencloud, and `nix eval --raw .#darwinConfigurations.<host>.config.system.build.toplevel.drvPath` for mustafa-mac and mustafa-work (if a darwin eval fails only because it needs a darwin builder, rely on CI for it). Fix until they all evaluate.\n\
+            \   - Push the branch, then run `gh workflow run build.yaml --ref autofix/${{ github.event.workflow_run.id }}`, find the run with `gh run list --workflow build.yaml --branch autofix/${{ github.event.workflow_run.id }} -L 1`, and wait for it with `gh run watch <run id> --exit-status`. It builds both Linux and macOS hosts. If it fails, read `gh run view <run id> --log-failed`, fix, push and run it again. Keep iterating until it passes.\n\
             \   - A failure that is purely transient (network, rate limit, runner crash) needs no code change. This was attempt ${{ github.event.workflow_run.run_attempt }} of the run: only if that is 1, rerun it with `gh run rerun ${{ github.event.workflow_run.id }} --failed`; otherwise a rerun already failed, so do not rerun again. Either way, stop without opening a PR.\n\
-            \   - A build killed for memory (earlyoom, `Killed`, \"Nix daemon disconnected\") on mustafa-pc is a resource problem, not a code problem: do not rerun and do not open a PR.\n\
+            \   - A build killed for memory or disk (earlyoom, `Killed`, \"Nix daemon disconnected\", \"No space left on device\") is a resource problem, not a code problem: do not rerun and do not open a PR.\n\
              5. Push the branch and open a PR against master with `gh pr create`. Include the root cause, what you changed, and how you verified it (link the verification run). If the base was flake-update, the PR should include the lock update too.\n\
              \n\
              This is a non-interactive run: ending your turn ends the job, and nothing will wake you up later. Run builds and `gh run watch` in the foreground and wait for them, and do not end your turn until the PR is open or you have decided no PR is needed.\n\

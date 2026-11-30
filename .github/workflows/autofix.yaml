@@ -52,6 +52,11 @@
           ",
       }, {
         uses: "anthropics/claude-code-action@v1",
+        env: {
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
+          BASH_DEFAULT_TIMEOUT_MS: "10800000",
+          BASH_MAX_TIMEOUT_MS: "10800000",
+        },
         with: {
           claude_code_oauth_token: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}",
           github_token: "${{ github.token }}",
@@ -73,6 +78,8 @@
             \   - A failure that is purely transient (network, rate limit, runner crash) needs no code change. This was attempt ${{ github.event.workflow_run.run_attempt }} of the run: only if that is 1, rerun it with `gh run rerun ${{ github.event.workflow_run.id }} --failed`; otherwise a rerun already failed, so do not rerun again. Either way, stop without opening a PR.\n\
             \   - A build killed for memory (earlyoom, `Killed`, \"Nix daemon disconnected\") on mustafa-pc is a resource problem, not a code problem: do not rerun and do not open a PR.\n\
              5. Push the branch and open a PR against master with `gh pr create`. Include the root cause, what you changed, and how you verified it (link the verification run). If the base was flake-update, the PR should include the lock update too.\n\
+             \n\
+             This is a non-interactive run: ending your turn ends the job, and nothing will wake you up later. Run builds and `gh run watch` in the foreground and wait for them, and do not end your turn until the PR is open or you have decided no PR is needed.\n\
              \n\
              Do not push to master or flake-update directly, and do not disable a host or drop a package just to make a build pass unless no reasonable fix exists; say so in the PR if you do.\n\
             ",

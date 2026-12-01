@@ -189,6 +189,7 @@
         uses: "actions/checkout@v5",
         with: {
           ref: "flake-update",
+          fetch-depth: 0,
         },
       }, {
         name: "Push lock update to master",

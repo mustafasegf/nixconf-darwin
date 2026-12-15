@@ -154,6 +154,8 @@
     defaultUserShell = pkgs.zsh;
     users.mustafa = {
       isNormalUser = true;
+      # keeps the rex user service alive after logout so sessions survive
+      linger = true;
       shell = pkgs.zsh;
       extraGroups = [
         "wheel"

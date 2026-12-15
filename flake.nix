@@ -93,6 +93,8 @@
     herdr.url = "github:ogulcancelik/herdr";
     herdr.inputs.nixpkgs.follows = "nixpkgs";
     apollo.url = "github:nil-andreas/apollo-flake";
+    rex.url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+    rex.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
@@ -195,6 +197,7 @@
                         imports = [
                           ./home/common
                           ./home/linux
+                          ./programs/rex-server.nix
                           inputs.catppuccin.homeModules.catppuccin
                         ];
                         home.stateVersion = "24.05";
@@ -221,6 +224,7 @@
                     users.${username} = {
                       imports = [
                         ./home/common
+                        ./programs/rex-server.nix
                         inputs.catppuccin.homeModules.catppuccin
                       ];
                       home.stateVersion = "24.05";

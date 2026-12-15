@@ -8,6 +8,7 @@
 {
   imports = [
     inputs.sops-nix.homeManagerModules.sops
+    inputs.rex.homeManagerModules.default
     ../../modules/common/sops.nix
     ../../programs/btop.nix
     ../../programs/kitty.nix
@@ -24,6 +25,11 @@
   };
 
   programs = {
+    rex = {
+      enable = true;
+      # ~/.ssh/config is hand-managed, so programs.ssh stays off and the guard is added via `rex terminfo setup`
+      sshGuard = false;
+    };
     bash.enable = true;
     zsh.enable = true;
     direnv = {

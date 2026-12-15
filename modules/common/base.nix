@@ -1,7 +1,29 @@
-{ pkgs, inputs, ... }:
+{
+  pkgs,
+  lib,
+  inputs,
+  ...
+}:
 
+let
+  sshKeygen = pkgs.writeShellScriptBin "ssh-keygen" ''
+    keygen=1
+    hasType=0
+    while getopts ':ABHKLQUXceghiklopquvyb:C:D:E:F:I:M:N:O:P:R:V:Y:Z:a:f:m:n:r:s:t:w:z:' opt; do
+      case $opt in
+        t) hasType=1 ;;
+        A | B | D | F | H | K | L | M | Q | R | Y | c | e | i | k | l | p | r | s | y) keygen=0 ;;
+      esac
+    done
+    if [ "$keygen" = 1 ] && [ "$hasType" = 0 ]; then
+      exec ${pkgs.openssh}/bin/ssh-keygen -t mldsa44-ed25519 "$@"
+    fi
+    exec ${pkgs.openssh}/bin/ssh-keygen "$@"
+  '';
+in
 {
   environment.systemPackages = with pkgs; [
+    (lib.hiPrio sshKeygen)
     hello
     wget
     fzf

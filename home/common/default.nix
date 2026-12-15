@@ -175,6 +175,7 @@
         editor = "nvim";
         prompt = "enable";
         pager = "nvim";
+        expiring_credentials = "enabled";
       };
     };
     ghostty = {

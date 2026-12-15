@@ -185,3 +185,11 @@ When a package supports catppuccin theming, prefer declaring it in home-manager
 Follow conventional commits: `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`
 Optional scope: `fix(sudo):`, `refactor(rofi):`
 Lowercase after prefix, no period, single line.
+
+## Pushing
+
+CI bots (flake-update, autofix) push to `master` often, so pull before pushing:
+
+```bash
+git pull --rebase --autostash && git push
+```

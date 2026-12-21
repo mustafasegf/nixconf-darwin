@@ -23,8 +23,6 @@
         formulahendry.auto-rename-tag
         formulahendry.code-runner
         prisma.prisma
-        github.copilot
-        github.copilot-chat
         graphql.vscode-graphql
         irongeek.vscode-env
         mechatroner.rainbow-csv

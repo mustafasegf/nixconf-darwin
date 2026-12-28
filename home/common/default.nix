@@ -213,7 +213,7 @@
 
   home.activation.herdrIntegrations =
     let
-      herdr = inputs.herdr.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      herdr = pkgs.herdr;
     in
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       [ -d "$HOME/.pi/agent" ] && run mkdir -p "$HOME/.pi/agent/extensions"

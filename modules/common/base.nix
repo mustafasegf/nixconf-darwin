@@ -46,7 +46,7 @@
 
     inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system}.default
 
-    inputs.herdr.packages.${pkgs.stdenv.hostPlatform.system}.default
+    herdr
     oh-my-pi
   ];
 }

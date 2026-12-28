@@ -201,6 +201,24 @@
         else
           prev.teleport;
 
+      # cmake-format fails pythonMetadataCheck in the pinned nixpkgs; master has the fix
+      cmake-format = inputs.nixpkgs-master.legacyPackages.${prev.stdenv.hostPlatform.system}.cmake-format;
+      cmake-language-server =
+        inputs.nixpkgs-master.legacyPackages.${prev.stdenv.hostPlatform.system}.cmake-language-server;
+
+      # zig 0.16's stage1 zig2.c trips clang's incompatible-pointer-types error on darwin (uintptr_t vs uint64_t)
+      herdr = inputs.herdr.packages.${prev.stdenv.hostPlatform.system}.default.override {
+        zig_0_16 =
+          if prev.stdenv.hostPlatform.isDarwin then
+            prev.zig_0_16.overrideAttrs (old: {
+              env = (old.env or { }) // {
+                NIX_CFLAGS_COMPILE = "-Wno-error=incompatible-pointer-types";
+              };
+            })
+          else
+            prev.zig_0_16;
+      };
+
       nushell = prev.nushell.overrideAttrs (_: {
         doCheck = false;
       });

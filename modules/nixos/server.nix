@@ -78,7 +78,7 @@
     caddy
     bun
     nodejs
-    (python312.withPackages (ps: [
+    (python3.withPackages (ps: [
       ps.pip
     ]))
   ];
